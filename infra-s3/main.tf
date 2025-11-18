@@ -9,9 +9,9 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "pgr301-terraform-state"
+    bucket = "kandidat-25-tf-state"
     key    = "kandidat-25/infra-s3/terraform.tfstate"
-    region = "eu-west-1"
+    region = "eu-north-1"
   }
 }
 
