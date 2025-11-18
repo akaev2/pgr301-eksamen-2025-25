@@ -2,43 +2,55 @@ name: Deploy SAM Application
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - 'sam-comprehend/**'
+      - sam-comprehend/**
+      - .github/**
   pull_request:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - 'sam-comprehend/**'
+      - sam-comprehend/**
+      - .github/**
 
 jobs:
-  deploy:
+  sam:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sam-comprehend
+    env:
+      STACK_NAME: aialpha-sam-kandidat-25
+      S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/setup-python@v4
         with:
-          python-version: '3.9'
+          python-version: '3.11'
 
-      - name: Set up SAM CLI
-        uses: aws-actions/setup-sam@v2
+      - uses: aws-actions/setup-sam@v2
 
-      - name: Configure AWS credentials
+      - name: sam validate
+        run: sam validate
+
+      - name: sam build
+        run: sam build
+
+      - name: configure aws
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: eu-west-1
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Deploy SAM application
-        working-directory: ./sam-comprehend
+      - name: sam deploy
+        if: github.event_name == 'push'
         run: |
           sam deploy \
-            --stack-name aialpha-sentiment-glennbech \
+            --stack-name $STACK_NAME \
+            --parameter-overrides S3BucketName=${S3_BUCKET_NAME} \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset
