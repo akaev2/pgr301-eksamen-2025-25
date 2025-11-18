@@ -1,0 +1,58 @@
+name: terraform-s3
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - infra-s3/**
+      - .github/**
+  push:
+    branches: [main]
+    paths:
+      - infra-s3/**
+      - .github/**
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra-s3
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      TF_VAR_bucket_name: ${{ secrets.S3_BUCKET_NAME }}
+      TF_VAR_aws_region: ${{ secrets.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.6
+
+      - name: terraform init
+        run: terraform init -input=false
+
+      - name: terraform fmt check
+        if: github.event_name == 'pull_request'
+        run: terraform fmt -check -recursive
+
+      - name: terraform validate
+        run: terraform validate
+
+      - name: terraform plan
+        if: github.event_name == 'pull_request'
+        run: terraform plan -input=false
+
+      - name: terraform fmt check (main)
+        if: github.event_name == 'push'
+        run: terraform fmt -check -recursive
+
+      - name: terraform plan (main)
+        if: github.event_name == 'push'
+        run: terraform plan -input=false -out=tfplan
+
+      - name: terraform apply (main)
+        if: github.event_name == 'push'
+        run: terraform apply -input=false -auto-approve tfplan

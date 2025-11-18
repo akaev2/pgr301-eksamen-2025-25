@@ -1,0 +1,10 @@
+.terraform/
+.terraform-bin/
+.terraform.lock.hcl
+target/
+node_modules/
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+.pytest_cache/
