@@ -11,7 +11,7 @@ Globals:
 Parameters:
   S3BucketName:
     Type: String
-    Default: pgr301-sentiment-data
+    Default: kandidat-25-data
     Description: S3 bucket for storing sentiment analysis results
 
 Resources:
