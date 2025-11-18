@@ -22,6 +22,7 @@ jobs:
       STACK_NAME: aialpha-sam-kandidat-25
       S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
       AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
 
     steps:
       - uses: actions/checkout@v4
@@ -34,9 +35,15 @@ jobs:
 
       - name: sam validate
         run: sam validate
+        env:
+          AWS_REGION: ${{ env.AWS_REGION }}
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
 
       - name: sam build
         run: sam build
+        env:
+          AWS_REGION: ${{ env.AWS_REGION }}
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
 
       - name: configure aws
         if: github.event_name == 'push'
