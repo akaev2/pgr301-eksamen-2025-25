@@ -16,6 +16,7 @@
   - Sensor-kjøring: legg inn secrets over, push en commit til main med endring i `sam-comprehend/` eller `.github/` så deployer workflowen. PR mot main vil bare kjøre validate/build.
 - API Gateway (prod): `https://njh69b929k.execute-api.eu-west-1.amazonaws.com/Prod/analyze/`
 - S3-resultat etter testkall: `s3://kandidat-25-data/midlertidig/comprehend-20251118-075541-a572109a.json`
+- Region-notat: Infrastruktur-bucket/state (Terraform) ligger i `eu-north-1`, mens SAM/Comprehend/artefakt-bucket kjører i `eu-west-1`. Workflowene er konfigurert deretter.
 
 ## Oppgave 3
 - Docker: `sentiment-docker/Dockerfile` er multi-stage (Maven 3.9 + Java 21 bygger JAR, Corretto 21 Alpine runtime på port 8080, non-root user). `.dockerignore` lagt til for å slippe `target/` osv.
