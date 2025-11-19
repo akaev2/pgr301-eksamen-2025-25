@@ -1,54 +1,53 @@
 # README_SVAR
-(vil bare nevne at jeg brukte en ny github bruker fordi jeg ville ikke bruke min egen personlige :) )
+(vil bare nevne at jeg brukte en ny github bruker fordi jeg ville ikke bruke min egen personlige :) endringer ble gjort for en mer forklarlig svar)
 ## Oppgave 1
-- Terraform ligger i `infra-s3/`, backend mot `kandidat-25-tf-state` i `eu-north-1`, bucket som lages er `kandidat-25-data` med lifecycle på `midlertidig/` (Glacier etter 30, slett etter 60).
-- Variabler: `TF_VAR_bucket_name` hvis du vil overstyre, region default `eu-north-1`.
-- Outputs: bucketnavn, region, lifecycle-rule-id.
-- GitHub Actions: `.github/workflows/terraform-s3.yml` kjører fmt/validate/plan på PR, og fmt/plan/apply på push til main (paths: `infra-s3/**`, `.github/**`). Secrets som trengs: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_BUCKET_NAME` (kandidat-25-data).
+- Terraform ligger i `infra-s3/` og bruker backend `kandidat-25-tf-state` i eu-north-1 mens selve dataene havner i `kandidat-25-data` med lifecycle der `midlertidig/` sendes til Glacier etter tretti dager og slettes etter seksti samtidig som versjonering og SSE er aktiv  
+- Workflowen `.github/workflows/terraform-s3.yml` kjører `terraform init`, `terraform fmt`, `terraform validate`, `terraform plan` og `terraform apply` med path filter og krever secrets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_BUCKET_NAME` der region settes til eu-north-1 så plan og apply slipper 301 feil
+#### (VIKTIG)
+Det er samme region som state-bucket og derfor nevner jeg for sensor at `AWS_REGION` bør stå til eu-north-1 akkurat her
+#### (VIKTIG)
 
 ## Oppgave 2
-- SAM-template default: `S3BucketName=kandidat-25-data`.
-- Workflow: `.github/workflows/sam-deploy.yml`
-  - På PR: `sam validate` + `sam build` (ingen deploy).
-  - På push main: `sam validate`, `sam build`, `sam deploy --stack-name aialpha-sam-kandidat-25 --parameter-overrides S3BucketName=$S3_BUCKET_NAME`.
-  - Path-filter: `sam-comprehend/**` og `.github/**`.
-  - Secrets som må settes i repoet: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (bruk `eu-north-1`), `S3_BUCKET_NAME` (kandidat-25-data). Workflow setter også `AWS_DEFAULT_REGION` samme som `AWS_REGION` så `sam validate` ikke feiler på manglende region.
-  - Sensor-kjøring: legg inn secrets over, push en commit til main med endring i `sam-comprehend/` eller `.github/` så deployer workflowen. PR mot main vil bare kjøre validate/build.
-- API Gateway (prod): `https://njh69b929k.execute-api.eu-west-1.amazonaws.com/Prod/analyze/`
-- S3-resultat etter testkall: `s3://kandidat-25-data/midlertidig/comprehend-20251118-075541-a572109a.json`
-- Region-notat: Infrastruktur-bucket/state (Terraform) ligger i `eu-north-1`, mens SAM/Comprehend/artefakt-bucket kjører i `eu-west-1`. Workflowene er konfigurert deretter.
+- SAM holder til i `sam-comprehend/` og templaten bruker parameteren `S3BucketName=kandidat-25-data` slik at alt skrives i samme bucket som Terraform  
+- Workflowen `.github/workflows/sam-deploy.yml` kjører `sam validate` og `sam build` i pull requests og i main gjør den `sam deploy --stack-name aialpha-sam-kandidat-25 --parameter-overrides S3BucketName=${S3_BUCKET_NAME} --s3-bucket kandidat-25-sam-artifacts-euw1 --capabilities CAPABILITY_IAM` etter at AWS credentials er konfigurert  
+- Secrets som må ligge i repoet er `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_BUCKET_NAME` og her må region settes til eu-west-1 fordi Comprehend bare finnes der mens artefakt-bucket også står der  
+- Når workflowen lykkes svarer API-et på `https://njh69b929k.execute-api.eu-west-1.amazonaws.com/Prod/analyze/` og jeg lagret et testresultat i `s3://kandidat-25-data/midlertidig/comprehend-20251119-051151-16115f0c.json`  
+- Kort sagt Terraform og state lever i eu-north-1 og SAM med artefakter i eu-west-1 og README forklarer akkurat den blandingen slik at sensor ikke lurer
 
 ## Oppgave 3
-- Docker: `sentiment-docker/Dockerfile` er multi-stage (Maven 3.9 + Java 21 bygger JAR, Corretto 21 Alpine runtime på port 8080, non-root user). `.dockerignore` lagt til for å slippe `target/` osv.
-- Image-navn/tagger: `${DOCKER_USERNAME}/sentiment-docker:latest` + `${DOCKER_USERNAME}/sentiment-docker:${{ github.sha }}`. En fast `latest` for enkel bruk, og SHA for sporbarhet av artefakt.
-- Workflow: `.github/workflows/docker-build.yml` kjører kun på push til `main` og bare når `sentiment-docker/**` (eller selve workflow-fila) endres. Steg: checkout → buildx → login Docker Hub (secrets `DOCKER_USERNAME`, `DOCKER_PASSWORD`) → build/push med build-push-action.
-- Sensor: legg til Docker Hub-secrets i repoet ditt med samme navn, og opprett et tomt public/private repo på Docker Hub. Push en endring i `sentiment-docker/` til main, så får du et image i den kontoen.
+- Koden for container ligger i `sentiment-docker/` og `sentiment-docker/Dockerfile` er en multistage variant med Maven 3.9 og Java 21 i første fase og Amazon Corretto 21 Alpine i runtime med non root bruker og port 8080  
+- `.dockerignore` passer på at `target/`, `.git` og lignende ikke blir kopiert inn i bygg  
+- Workflowen `.github/workflows/docker-build.yml` starter bare når filer under `sentiment-docker/**` endres på main og den setter opp buildx, logger inn i Docker Hub med `DOCKER_USERNAME` og `DOCKER_PASSWORD` og bygger image `${{ secrets.DOCKER_USERNAME }}/sentiment-docker:latest` samt `${{ secrets.DOCKER_USERNAME }}/sentiment-docker:${{ github.sha }}`  
+- Sensor trenger bare å sette de to secrets og gjøre en push til main for å se image i Docker Hub
 
 ## Oppgave 4
-- Metrics i kode (`sentiment-docker/src/main/java/com/aialpha/sentiment/metrics/SentimentMetrics.java`):
-  - Timer: `sentiment.analysis.duration` (tags `company`, `model`) med `Duration.ofMillis` for Bedrock-latens.
-  - Gauge: `sentiment.analysis.companies.gauge` via `AtomicInteger`, viser antall selskaper i siste analyse.
-  - DistributionSummary: `sentiment.analysis.confidence` (tags `sentiment`, `company`) med histogram og 0–1 forventet verdi.
-  - Counter fra før beholdt (`sentiment.analysis.total`). Kalles fra controller slik at alle tre nye metrikker popper ut i CloudWatch.
-- Namespace: satt til `kandidat25` i `MetricsConfig.java` (CloudWatch region eu-west-1 matcher Nova/S3-bruk).
-- Terraform for observability ligger i `infra-cloudwatch/` (kjør manuelt):
-  - Ressurser: SNS topic + e-post-subscription, CloudWatch dashboard med latency/gauge/confidence, alarm på snittlatens > `latency_threshold_seconds`.
-  - Variabler: `region` (default eu-west-1), `namespace` (default kandidat25), `alert_email` (obligatorisk), `latency_threshold_seconds` (default 5s – valgt fordi alt over 5s per kall tyder på trøbbel med Bedrock/nett).
-  - Kjøring: `terraform init`, `terraform apply -var="alert_email=<din_epost>"` fra `infra-cloudwatch/`. Bekreft e-post fra SNS, og bruk samme namespace i dashboard som i MetricsConfig.
-- Skjermbilder (for sensor): legg CloudWatch dashboard, alarm (ALARM-state) og SNS-epost i "media/oppgave4/" og referer til filnavnene.
-  - ![CloudWatch dashboard](media/oppgave4/dashboard.png)
-  - ![Alarm i ALARM-state](media/oppgave4/alarm.png)
-  - ![SNS-epost](media/oppgave4/sns-epost.png)
+- `SentimentMetrics` registrerer `sentiment.analysis.duration`, `sentiment.analysis.companies.gauge` og `sentiment.analysis.confidence` mens `MetricsConfig` bruker namespace `kandidat25` og CloudWatch klient i eu-west-1  
+- Terraform i `infra-cloudwatch/` lager SNS topic og epost subscription, dashboard `sentiment-kandidat25` og alarmen `sentiment-duration-kandidat25-high` som ser på `sentiment.analysis.duration.avg` med variabelen `latency_threshold_seconds` og sender SNS til `alert_email`  
+- Jeg testet alarmen ved å kjøre `terraform apply -var="alert_email=<din_epost>" -var="latency_threshold_seconds=0.00001"` og spamme noen analyser via `Invoke-RestMethod` før jeg satte verdien tilbake til 5 og både CloudWatch og mail viste at det funket  
+- Dashboardet viser latency, antall selskaper gjennom gauge sammen med `sentiment.analysis.total` og confidence p90  
+- Skjermbildene ligger i `media/oppgave4/dashboard.png`, `media/oppgave4/alarm.png` og `media/oppgave4/sns-epost.png` og README lenker til dem så sensor finner dem lett  
+
+![CloudWatch dashboard](media/oppgave4/dashboard.png)  
+![Alarm i ALARM-state](media/oppgave4/alarm.png)  
+![SNS-epost](media/oppgave4/sns-epost.png)
 
 ## Oppgave 5
-**Innledning:** KI-assistenter kjennes ut som en ekstra kollega som aldri blir lei. De gir ofte fart, men de kan også introdusere støy. Under er en ærlig vurdering av hvordan dette slår på de tre DevOps-prinsippene vi maser mest om.
+#### (tror jeg misforsto oppgaven litt men jaja)
 
-**Flyt (Flow):** På den positive siden får man ting gjort raskere. Copilot fyller ut boilerplate, foreslår Kubernetes YAML, og gjør at du hopper rett til "interesting bits". En annen flyt-boost er at assistenten kan forklare API-er eller feilmeldinger uten at du drar ut av editoren. Men KI kan også skape nye flaskehalser: den foreslår ofte "happy path"-kode som ikke tar hensyn til edge cases, og du mister fort tiden du sparte når du må rydde opp. I teamsetting kan volumet av auto-generert kode gjøre code review tyngre; reviewers må bruke tid på å se etter skjulte nedsider (ineffektive queries, manglende idempotens, feil logging). Deployment-syklusen kan også lide hvis folk stoler blindt på forslag og skipper manuell sanity-check før merge. Summen er at flyten blir raskere når teamet har gode guardrails (tests, lint, krav om forklaring i PR), men kan sakke hvis man lar KI styre ufiltrert.
+### Innledning  
+Dette er en kort drøfting av hvordan KI assistanse spiller sammen med de tre DevOps prinsippene Flyt Feedback og Kontinuerlig læring  
 
-**Feedback:** Assistenter er gode på å skrive tester raskt, og kan foreslå assertions du kanskje glemte. Det gjør feedback-løypa kortere fordi regresjoner fanges tidligere. KI kan også hjelpe med observability: generere Micrometer-snutter, foreslå CloudWatch-queries, eller skrive en rask lokaltest som verifiserer at en alarm skyter. Samtidig må feedback-kjedene tåle mer "ukjent" kode. Du trenger mer automatisert kvalitetssikring (lint, SAST, IaC-policing) fordi du ikke kan stole på at assistenten tenker sikkerhet. AI-generert kode kan ha skjulte dependencies eller uheldige defaults som ikke dukker opp før prod; da er gode dashboards og feature flags avgjørende for rask feedback. Kortversjon: KI kan korte ned feedback hvis du investerer i test/observability, men gjør deg mer sårbar hvis de loopene er svake.
+### Flyt  
+KI kan øke tempo fordi den gir raske forslag til maler for Dockerfile, Terraform og metrics så utvikleren slipper å skrive alt fra scratch og kan levere kjappere  
+Samtidig kan den skape nye flaskehalser hvis forslagene ikke kjenner prosjektets regler som regionvalg eller IAM krav og da må teamet ha tydelige guardrails som path filter, policy as code og obligatorisk review for at code review og deploy skal gå smidig  
 
-**Kontinuerlig læring og forbedring:** Det er digg å få svar med én gang, men det kan også dytte deg i retning av "cargo cult" – du limer inn kode du ikke helt eier. Når det skjer mister teamet dyp forståelse, og retros blir mer symptom-fokusert ("det krasja", ikke "hvorfor gjorde vi det sånn?"). På den andre siden kan KI være en lærer: den forklarer konsepter i fart, gir små eksempler, og kan foreslå refaktoreringer du ikke hadde tenkt på. For å holde læringen i live bør teamet dele erfaringer ("denne prompten funka bra for Terraform", "denne ga oss en sikkerhetsblemme"), og kanskje kreve at PR beskriver hvorfor forslaget er riktig – ikke bare hva assistenten ga. Nye ferdigheter som trengs: prompt-håndverk, evne til å lese/validerer modell-output kritisk, og en vane for å sjekke kilder. Gjør man det, kan KI øke læringstempoet i stedet for å erstatte det.
+### Feedback  
+Når kode er delvis generert med KI må feedback loopene være ekstra automatiske og nøyaktige så CI jobber som `terraform plan` og `sam validate` samt observability i CloudWatch må være på plass for å fange feil før produksjon  
+Automatisert testing og metrics som `sentiment.analysis.duration` med alarm `sentiment-duration-kandidat25-high` gjør at systemet sier fra hvis noe er galt i AI kode tidlig og det forsterker DevOps tanken om rask feedback  
 
-**Konklusjon:** KI-assistenter kan gi en enorm turbo på DevOps-prinsippene hvis de brukes bevisst: flyten går fortere, feedback-loopene blir kortere, og man kan lære i høyere takt. Men de introduserer også nye blindsoner – spesielt rundt kvalitetskontroll og eierskap. Oppskriften jeg lander på er enkel: hold strenge automatiske kontroller (tester, policy-as-code), krev menneskelig review med fokus på risiko, del aktivt erfaringer om hva som funker/ikke funker, og bruk KI som sparringspartner, ikke sannhetsvitne.
+### Kontinuerlig læring  
+KI kan hjelpe utviklere å lære nye API raskt ved å foreslå eksempler men teamet må fortsatt validere alt selv og dele kunnskapen gjennom dokumentasjon, reviews og retrospektiv så man ikke mister dybdekunnskap  
+Organisasjoner bør bygge ferdigheter rundt å evaluere KI output, følge sikkerhetskrav for secrets og regioner og bruke policy as code for å holde kontroll  
 
-
+### Konklusjon  
+KI verktøy kan støtte Flyt Feedback og Kontinuerlig læring når de kombineres med sterke DevOps rutiner for review, testing og dokumentasjon og jeg ser dem mest som et supplement som sparer tid men krever like mye kontroll som før
