@@ -12,7 +12,7 @@ on:
       - sam-comprehend/**
       - .github/**
 
-jobs:
+jobs: #d
   sam:
     runs-on: ubuntu-latest
     defaults:
@@ -61,5 +61,6 @@ jobs:
             --stack-name $STACK_NAME \
             --parameter-overrides S3BucketName=${S3_BUCKET_NAME} \
             --s3-bucket ${SAM_ARTIFACT_BUCKET} \
+            --capabilities CAPABILITY_IAM \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset
