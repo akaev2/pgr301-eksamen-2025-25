@@ -36,6 +36,9 @@
   - Variabler: `region` (default eu-west-1), `namespace` (default kandidat25), `alert_email` (obligatorisk), `latency_threshold_seconds` (default 5s – valgt fordi alt over 5s per kall tyder på trøbbel med Bedrock/nett).
   - Kjøring: `terraform init`, `terraform apply -var="alert_email=<din_epost>"` fra `infra-cloudwatch/`. Bekreft e-post fra SNS, og bruk samme namespace i dashboard som i MetricsConfig.
 - Skjermbilder (for sensor): legg CloudWatch dashboard, alarm (ALARM-state) og SNS-epost i "media/oppgave4/" og referer til filnavnene.
+  - ![CloudWatch dashboard](media/oppgave4/dashboard.png)
+  - ![Alarm i ALARM-state](media/oppgave4/alarm.png)
+  - ![SNS-epost](media/oppgave4/sns-epost.png)
 
 ## Oppgave 5
 **Innledning:** KI-assistenter kjennes ut som en ekstra kollega som aldri blir lei. De gir ofte fart, men de kan også introdusere støy. Under er en ærlig vurdering av hvordan dette slår på de tre DevOps-prinsippene vi maser mest om.
