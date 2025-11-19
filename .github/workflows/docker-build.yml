@@ -1,0 +1,40 @@
+name: Build and push Docker image
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'sentiment-docker/**'
+      - '.github/workflows/docker-build.yml'
+
+env:
+  IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/sentiment-docker
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./sentiment-docker
+          file: ./sentiment-docker/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
