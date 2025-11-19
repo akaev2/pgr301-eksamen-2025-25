@@ -40,7 +40,7 @@ resource "aws_cloudwatch_dashboard" "sentiment" {
           view   = "timeSeries"
           period = 60
           metrics = [
-            [var.namespace, "sentiment.analysis.duration", { "stat" : "Average" }]
+            [var.namespace, "sentiment.analysis.duration.avg", { "stat" : "Average" }]
           ]
         }
       },
@@ -56,8 +56,8 @@ resource "aws_cloudwatch_dashboard" "sentiment" {
           view   = "timeSeries"
           period = 60
           metrics = [
-            [var.namespace, "sentiment.analysis.companies.gauge", { "stat" : "Average" }],
-            [var.namespace, "sentiment.analysis.total", { "stat" : "Sum" }]
+            [var.namespace, "sentiment.analysis.companies.gauge.value", { "stat" : "Average" }],
+            [var.namespace, "sentiment.analysis.total.count", { "stat" : "Sum" }]
           ]
         }
       },
@@ -73,7 +73,7 @@ resource "aws_cloudwatch_dashboard" "sentiment" {
           view   = "timeSeries"
           period = 60
           metrics = [
-            [var.namespace, "sentiment.analysis.confidence", { "stat" : "p90" }]
+            [var.namespace, "sentiment.analysis.confidence.avg", { "stat" : "Average" }]
           ]
         }
       }
@@ -85,7 +85,7 @@ resource "aws_cloudwatch_metric_alarm" "latency_high" {
   alarm_name          = "sentiment-duration-${var.namespace}-high"
   alarm_description   = "Alerts when average inference latency exceeds threshold; check Bedrock or downstream dependencies."
   namespace           = var.namespace
-  metric_name         = "sentiment.analysis.duration"
+  metric_name         = "sentiment.analysis.duration.avg"
   statistic           = "Average"
   period              = 60
   evaluation_periods  = 1
