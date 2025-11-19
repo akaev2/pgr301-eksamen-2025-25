@@ -35,6 +35,7 @@
   - Ressurser: SNS topic + e-post-subscription, CloudWatch dashboard med latency/gauge/confidence, alarm på snittlatens > `latency_threshold_seconds`.
   - Variabler: `region` (default eu-west-1), `namespace` (default kandidat25), `alert_email` (obligatorisk), `latency_threshold_seconds` (default 5s – valgt fordi alt over 5s per kall tyder på trøbbel med Bedrock/nett).
   - Kjøring: `terraform init`, `terraform apply -var="alert_email=<din_epost>"` fra `infra-cloudwatch/`. Bekreft e-post fra SNS, og bruk samme namespace i dashboard som i MetricsConfig.
+- Skjermbilder (for sensor): legg CloudWatch dashboard, alarm (ALARM-state) og SNS-epost i "media/oppgave4/" og referer til filnavnene.
 
 ## Oppgave 5
 **Innledning:** KI-assistenter kjennes ut som en ekstra kollega som aldri blir lei. De gir ofte fart, men de kan også introdusere støy. Under er en ærlig vurdering av hvordan dette slår på de tre DevOps-prinsippene vi maser mest om.
@@ -46,3 +47,5 @@
 **Kontinuerlig læring og forbedring:** Det er digg å få svar med én gang, men det kan også dytte deg i retning av "cargo cult" – du limer inn kode du ikke helt eier. Når det skjer mister teamet dyp forståelse, og retros blir mer symptom-fokusert ("det krasja", ikke "hvorfor gjorde vi det sånn?"). På den andre siden kan KI være en lærer: den forklarer konsepter i fart, gir små eksempler, og kan foreslå refaktoreringer du ikke hadde tenkt på. For å holde læringen i live bør teamet dele erfaringer ("denne prompten funka bra for Terraform", "denne ga oss en sikkerhetsblemme"), og kanskje kreve at PR beskriver hvorfor forslaget er riktig – ikke bare hva assistenten ga. Nye ferdigheter som trengs: prompt-håndverk, evne til å lese/validerer modell-output kritisk, og en vane for å sjekke kilder. Gjør man det, kan KI øke læringstempoet i stedet for å erstatte det.
 
 **Konklusjon:** KI-assistenter kan gi en enorm turbo på DevOps-prinsippene hvis de brukes bevisst: flyten går fortere, feedback-loopene blir kortere, og man kan lære i høyere takt. Men de introduserer også nye blindsoner – spesielt rundt kvalitetskontroll og eierskap. Oppskriften jeg lander på er enkel: hold strenge automatiske kontroller (tester, policy-as-code), krev menneskelig review med fokus på risiko, del aktivt erfaringer om hva som funker/ikke funker, og bruk KI som sparringspartner, ikke sannhetsvitne.
+
+

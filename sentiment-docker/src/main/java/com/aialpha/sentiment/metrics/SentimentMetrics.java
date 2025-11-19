@@ -57,7 +57,7 @@ public class SentimentMetrics {
                 .tag("sentiment", sentiment)
                 .tag("company", company)
                 .maximumExpectedValue(1.0)
-                .minimumExpectedValue(0.0)
+                .minimumExpectedValue(0.0001)
                 .publishPercentileHistogram()
                 .register(meterRegistry)
                 .record(confidence);
