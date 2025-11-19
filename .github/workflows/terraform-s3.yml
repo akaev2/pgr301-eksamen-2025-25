@@ -12,7 +12,7 @@ on:
       - infra-s3/**
       - .github/**
 
-jobs:
+jobs: #d
   terraform:
     runs-on: ubuntu-latest
     defaults:
