@@ -21,6 +21,7 @@ jobs:
     env:
       STACK_NAME: aialpha-sam-kandidat-25
       S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
+      SAM_ARTIFACT_BUCKET: kandidat-25-sam-artifacts-euw1
       AWS_REGION: ${{ secrets.AWS_REGION }}
       AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
 
@@ -59,5 +60,6 @@ jobs:
           sam deploy \
             --stack-name $STACK_NAME \
             --parameter-overrides S3BucketName=${S3_BUCKET_NAME} \
+            --s3-bucket ${SAM_ARTIFACT_BUCKET} \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset
