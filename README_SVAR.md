@@ -1,5 +1,5 @@
 # README_SVAR
-
+(vil bare nevne at jeg brukte en ny github bruker fordi jeg ville ikke bruke min egen personlige :) )
 ## Oppgave 1
 - Terraform ligger i `infra-s3/`, backend mot `kandidat-25-tf-state` i `eu-north-1`, bucket som lages er `kandidat-25-data` med lifecycle på `midlertidig/` (Glacier etter 30, slett etter 60).
 - Variabler: `TF_VAR_bucket_name` hvis du vil overstyre, region default `eu-north-1`.
