@@ -12,7 +12,7 @@ on:
       - sam-comprehend/**
       - .github/**
 
-jobs:
+jobs: #d
   sam:
     runs-on: ubuntu-latest
     defaults:
